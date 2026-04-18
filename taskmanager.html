@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taskflow — Smart Task Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0f12;--surface:#161920;--surface2:#1e2230;--surface3:#252a3a;
+  --border:#2a2f42;--border2:#343a52;--text:#e8eaf0;--text2:#9aa0b8;--text3:#5c637a;
+  --accent:#6c8bff;--accent2:#4f6de0;--accent-soft:rgba(108,139,255,0.12);
+  --green:#3ecf8e;--green-soft:rgba(62,207,142,0.12);
+  --amber:#f59e0b;--amber-soft:rgba(245,158,11,0.12);
+  --red:#f87171;--red-soft:rgba(248,113,113,0.12);
+  --purple:#a78bfa;--purple-soft:rgba(167,139,250,0.12);
+  --coin:#f5c842;--coin-soft:rgba(245,200,66,0.13);
+  --radius:12px;--radius-sm:8px;--radius-lg:16px;
+  --shadow:0 4px 24px rgba(0,0,0,0.45);--shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+}
+html{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6}
+body{display:grid;grid-template-columns:272px 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.sidebar::-webkit-scrollbar{width:4px}.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.sidebar-logo{padding:22px 20px 16px;border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-family:'DM Serif Display',serif;font-size:21px;color:var(--text);letter-spacing:-.5px;display:flex;align-items:center;gap:10px}
+.logo-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);flex-shrink:0}
+.sidebar-nav{padding:10px 10px 6px;flex:1}
+.nav-section-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);padding:10px 10px 4px;margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:13.5px;font-weight:400;transition:all .15s;margin-bottom:1px;border:none;background:none;width:100%;text-align:left}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.nav-icon{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.nav-count{margin-left:auto;font-size:11px;font-weight:600;background:var(--surface3);color:var(--text3);padding:2px 7px;border-radius:20px;min-width:22px;text-align:center;flex-shrink:0}
+.nav-item.active .nav-count{background:var(--accent-soft);color:var(--accent)}
+
+/* ── COIN WIDGET IN SIDEBAR ── */
+.coin-sidebar{margin:0 10px 6px;padding:14px 16px;background:linear-gradient(135deg,#1a1608 0%,#211b08 100%);border:1px solid rgba(245,200,66,0.25);border-radius:var(--radius);position:relative;overflow:hidden}
+.coin-sidebar::before{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(245,200,66,0.12) 0%,transparent 70%)}
+.coin-sidebar-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.coin-icon-lg{font-size:22px;line-height:1}
+.coin-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:rgba(245,200,66,0.7)}
+.coin-amount{font-family:'DM Serif Display',serif;font-size:28px;font-weight:400;color:var(--coin);line-height:1;letter-spacing:-.5px}
+.coin-sub{font-size:11px;color:rgba(245,200,66,0.5);margin-top:2px}
+.coin-level-bar-wrap{background:rgba(245,200,66,0.1);border-radius:20px;height:4px;margin-top:10px;overflow:hidden}
+.coin-level-bar{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--coin),#ffed86);transition:width .6s cubic-bezier(.4,0,.2,1)}
+.coin-level-label{display:flex;justify-content:space-between;font-size:10px;color:rgba(245,200,66,0.5);margin-top:4px}
+
+/* ── CATEGORY TREE ── */
+.cat-section{margin-bottom:1px}
+.cat-header{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;width:100%;border:none;background:none;text-align:left}
+.cat-header:hover{background:var(--surface2);color:var(--text)}
+.cat-emoji{font-size:14px;width:20px;text-align:center;flex-shrink:0}
+.cat-label{flex:1}.cat-badge{font-size:10px;font-weight:600;background:var(--surface3);color:var(--text3);padding:1px 6px;border-radius:20px;flex-shrink:0}
+.cat-arrow{font-size:9px;color:var(--text3);transition:transform .2s;flex-shrink:0;margin-left:2px;line-height:1}
+.cat-children{overflow:hidden;max-height:0;transition:max-height .28s cubic-bezier(.4,0,.2,1)}.cat-children.open{max-height:500px}
+.subcat-item{display:flex;align-items:center;gap:7px;padding:5px 10px 5px 36px;border-radius:var(--radius-sm);cursor:pointer;color:var(--text3);font-size:12.5px;transition:all .15s;margin-bottom:1px;border:none;background:none;width:100%;text-align:left}
+.subcat-item:hover{background:var(--surface2);color:var(--text2)}.subcat-item.active{background:var(--surface2);color:var(--text);font-weight:500}
+.subcat-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}.subcat-count{margin-left:auto;font-size:10px;color:var(--text3)}
+.sidebar-progress{padding:12px;margin:6px 10px 8px;background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border)}
+.progress-title{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px}
+.progress-bar-wrap{background:var(--surface3);border-radius:20px;height:5px;margin-bottom:6px;overflow:hidden}
+.progress-bar-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .5s cubic-bezier(.4,0,.2,1)}
+.progress-label{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text3)}
+.progress-label span:first-child{color:var(--text2)}
+
+/* ── MAIN ── */
+.main{display:flex;flex-direction:column;min-height:100vh}
+.topbar{padding:20px 32px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-shrink:0}
+.page-title{font-family:'DM Serif Display',serif;font-size:27px;color:var(--text);letter-spacing:-.5px;line-height:1.2}
+.page-subtitle{font-size:12.5px;color:var(--text3);margin-top:3px}
+.topbar-actions{display:flex;gap:8px;align-items:center;margin-top:4px;flex-shrink:0}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;font-size:13px;font-weight:500;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:var(--accent2);transform:translateY(-1px);box-shadow:0 4px 16px rgba(108,139,255,.35)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-notif{position:relative;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:8px 12px;font-size:16px}
+.btn-notif:hover{background:var(--surface3);color:var(--text)}
+.notif-badge{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--red);border:2px solid var(--bg);display:none}
+.notif-badge.show{display:block}
+
+/* ── STATS ── */
+.dashboard{padding:14px 32px 0;flex-shrink:0}
+.stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:13px 16px;transition:border-color .2s}
+.stat-card:hover{border-color:var(--border2)}
+.stat-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:5px}
+.stat-value{font-size:24px;font-weight:600;line-height:1}.stat-sub{font-size:11px;color:var(--text3);margin-top:3px}
+.stat-card.accent .stat-value{color:var(--accent)}.stat-card.green .stat-value{color:var(--green)}
+.stat-card.amber .stat-value{color:var(--amber)}.stat-card.red .stat-value{color:var(--red)}
+.stat-card.coin-card{background:linear-gradient(135deg,#141108,#1c1809);border-color:rgba(245,200,66,0.2)}
+.stat-card.coin-card .stat-value{color:var(--coin)}.stat-card.coin-card .stat-label{color:rgba(245,200,66,0.6)}
+.stat-card.coin-card .stat-sub{color:rgba(245,200,66,0.4)}
+
+/* ── NOTIFICATION PANEL ── */
+.notif-panel{position:fixed;top:0;right:-400px;width:380px;height:100vh;background:var(--surface);border-left:1px solid var(--border2);z-index:90;display:flex;flex-direction:column;transition:right .3s cubic-bezier(.4,0,.2,1);box-shadow:-4px 0 24px rgba(0,0,0,.4)}
+.notif-panel.open{right:0}
+.notif-panel-header{padding:20px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.notif-panel-title{font-family:'DM Serif Display',serif;font-size:18px;color:var(--text)}
+.notif-close{width:28px;height:28px;border-radius:6px;border:none;background:none;cursor:pointer;color:var(--text3);font-size:16px;display:flex;align-items:center;justify-content:center}
+.notif-close:hover{background:var(--surface2);color:var(--text)}
+.notif-tabs{display:flex;gap:4px;padding:12px 20px 0;border-bottom:1px solid var(--border);flex-shrink:0}
+.notif-tab{padding:7px 14px;border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:none;background:none;font-family:inherit;font-size:12.5px;font-weight:500;color:var(--text3);cursor:pointer;transition:all .15s;border-bottom:2px solid transparent;margin-bottom:-1px}
+.notif-tab:hover{color:var(--text2)}.notif-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.notif-body{flex:1;overflow-y:auto;padding:14px 20px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.notif-empty{text-align:center;padding:40px 20px;color:var(--text3)}
+.notif-empty-icon{font-size:36px;opacity:.3;margin-bottom:10px}
+.notif-empty-text{font-size:13px}
+
+/* COUNTDOWN ITEM */
+.countdown-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:8px;transition:border-color .2s}
+.countdown-item:hover{border-color:var(--border2)}
+.countdown-item.urgent{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.04)}
+.countdown-item.soon{border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.04)}
+.countdown-item.done-item{border-color:rgba(62,207,142,.25);background:rgba(62,207,142,.04)}
+.cd-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:5px;display:flex;align-items:center;gap:6px}
+.cd-cat{font-size:10px;padding:1px 6px;border-radius:20px;font-weight:500}
+.cd-time-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.cd-countdown{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.cd-countdown.urgent{color:var(--red)}.cd-countdown.soon{color:var(--amber)}.cd-countdown.safe{color:var(--green)}.cd-countdown.done{color:var(--green);font-size:11.5px}
+.cd-reminder-time{font-size:11px;color:var(--text3);display:flex;align-items:center;gap:4px}
+.cd-progress-mini{flex:1;height:3px;background:var(--surface3);border-radius:20px;overflow:hidden;max-width:80px}
+.cd-progress-fill{height:100%;border-radius:20px;transition:width 1s linear}
+
+/* COIN HISTORY ITEM */
+.coin-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.coin-item:last-child{border-bottom:none}
+.coin-item-icon{width:32px;height:32px;border-radius:50%;background:var(--coin-soft);border:1px solid rgba(245,200,66,0.2);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.coin-item-info{flex:1;min-width:0}
+.coin-item-title{font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.coin-item-time{font-size:11px;color:var(--text3);margin-top:1px}
+.coin-item-amount{font-size:14px;font-weight:700;color:var(--coin);flex-shrink:0}
+.coin-total-row{background:var(--coin-soft);border:1px solid rgba(245,200,66,0.15);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.coin-total-num{font-family:'DM Serif Display',serif;font-size:26px;color:var(--coin);line-height:1}
+.coin-total-label{font-size:12px;color:rgba(245,200,66,.6)}
+.coin-level-name{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--coin);background:var(--coin-soft);padding:2px 8px;border-radius:20px;margin-top:3px;display:inline-block}
+
+/* ── BREADCRUMB ── */
+.breadcrumb-bar{padding:6px 32px 0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);flex-shrink:0;min-height:24px}
+.bc-item{cursor:pointer;transition:color .15s}.bc-item:hover{color:var(--text2)}.bc-item.active{color:var(--text2)}.bc-sep{color:var(--border2)}
+
+/* ── TOOLBAR ── */
+.toolbar{padding:10px 32px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex-shrink:0}
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:340px}
+.search-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:14px;pointer-events:none}
+.search-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px 8px 34px;color:var(--text);font-size:13px;font-family:inherit;outline:none;transition:border-color .15s}
+.search-input:focus{border-color:var(--accent)}.search-input::placeholder{color:var(--text3)}
+.filter-group{display:flex;gap:3px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px;flex-shrink:0}
+.filter-btn{padding:5px 10px;border-radius:6px;border:none;background:none;color:var(--text3);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s}
+.filter-btn.active{background:var(--surface3);color:var(--text);box-shadow:var(--shadow-sm)}
+.sort-select{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 11px;color:var(--text2);font-size:13px;font-family:inherit;outline:none;cursor:pointer}
+
+/* ── TASK AREA ── */
+.task-area{padding:4px 32px 32px;flex:1;overflow-y:auto}
+.task-list{display:flex;flex-direction:column;gap:5px}
+.section-header{display:flex;align-items:center;gap:10px;padding:10px 0 6px;color:var(--text3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.section-header::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* ── TASK CARD ── */
+.task-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:flex-start;gap:11px;transition:all .2s;cursor:default;animation:slideIn .22s cubic-bezier(.4,0,.2,1)}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.task-card:hover{border-color:var(--border2);background:var(--surface2)}
+.task-card.completed{opacity:.45}
+.task-card.removing{animation:removeTask .28s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes removeTask{to{opacity:0;transform:translateX(16px);margin-bottom:-5px}}
+.checkbox{width:19px;height:19px;border-radius:5px;border:1.5px solid var(--border2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .18s;margin-top:2px;background:none}
+.checkbox:hover{border-color:var(--green)}.checkbox.checked{background:var(--green);border-color:var(--green)}
+.checkbox.checked::after{content:'✓';color:#fff;font-size:10px;font-weight:700;line-height:1}
+.task-body{flex:1;min-width:0}
+.task-title{font-size:13.5px;font-weight:500;color:var(--text);line-height:1.4;word-break:break-word}
+.task-card.completed .task-title{text-decoration:line-through;color:var(--text3)}
+.task-meta{display:flex;align-items:center;gap:5px;margin-top:5px;flex-wrap:wrap}
+.chip{font-size:10.5px;font-weight:500;padding:2px 7px;border-radius:20px;display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.chip-subcat{background:var(--surface3);color:var(--text3)}
+.chip-pri{font-weight:700;text-transform:uppercase;letter-spacing:.4px;font-size:9.5px}
+.pri-high{background:var(--red-soft);color:var(--red)}.pri-medium{background:var(--amber-soft);color:var(--amber)}.pri-low{background:var(--green-soft);color:var(--green)}
+.chip-due{color:var(--text3)}.chip-due.overdue{color:var(--red);background:var(--red-soft)}.chip-due.soon{color:var(--amber);background:var(--amber-soft)}
+.chip-reminder{background:rgba(108,139,255,0.1);color:var(--accent);font-size:10px}
+.task-notes-preview{font-size:11.5px;color:var(--text3);margin-top:4px;line-height:1.4}
+.task-countdown{font-size:11px;margin-top:5px;display:flex;align-items:center;gap:6px}
+.tc-label{color:var(--text3)}.tc-val{font-weight:600;font-variant-numeric:tabular-nums}
+.tc-val.urgent{color:var(--red)}.tc-val.soon{color:var(--amber)}.tc-val.safe{color:var(--green)}.tc-val.done{color:var(--green)}
+.task-actions{display:flex;gap:3px;opacity:0;transition:opacity .15s;flex-shrink:0}
+.task-card:hover .task-actions{opacity:1}
+.action-btn{width:27px;height:27px;border-radius:6px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text3);transition:all .15s}
+.action-btn:hover{background:var(--surface3);color:var(--text)}.action-btn.del:hover{background:var(--red-soft);color:var(--red)}
+
+/* ── COIN BURST ANIMATION ── */
+.coin-burst{position:fixed;pointer-events:none;z-index:9999;font-size:22px;font-weight:700;color:var(--coin);text-shadow:0 0 12px rgba(245,200,66,.6);animation:coinBurst .9s cubic-bezier(.2,.8,.4,1) forwards}
+@keyframes coinBurst{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(1.4)}}
+
+/* ── EMPTY ── */
+.empty-state{text-align:center;padding:56px 32px;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.empty-icon{font-size:44px;margin-bottom:14px;opacity:.35}
+.empty-title{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);margin-bottom:5px}
+.empty-body{font-size:13.5px;color:var(--text3);max-width:260px;margin:0 auto 18px}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px);animation:fadeOv .18s ease;padding:16px}
+@keyframes fadeOv{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:24px;width:100%;max-width:500px;box-shadow:var(--shadow);animation:slideUp .22s cubic-bezier(.4,0,.2,1);max-height:90vh;overflow-y:auto;scrollbar-width:thin}
+@keyframes slideUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'DM Serif Display',serif;font-size:19px;color:var(--text);margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:14px}
+.step-ind{display:flex;align-items:center;margin-bottom:16px}
+.step{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3);font-weight:500;flex-shrink:0}
+.step.done{color:var(--green)}.step.active{color:var(--accent)}
+.step-num{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;line-height:1}
+.step.done .step-num{background:var(--green);border-color:var(--green);color:#fff;font-size:12px}
+.step-sep{flex:1;height:1px;background:var(--border2);margin:0 8px}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.cat-card{padding:13px 8px 11px;border-radius:var(--radius-sm);border:1.5px solid var(--border);cursor:pointer;text-align:center;transition:all .15s;background:none}
+.cat-card:hover{border-color:var(--border2);background:var(--surface2)}.cat-card.selected{border-color:currentColor}
+.cat-card-emoji{font-size:20px;display:block;margin-bottom:5px;line-height:1}.cat-card-name{font-size:12px;font-weight:500;font-family:inherit}
+.subcat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.subcat-btn{padding:9px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--border);cursor:pointer;text-align:left;font-size:12.5px;font-weight:400;font-family:inherit;color:var(--text2);background:none;transition:all .15s;display:flex;align-items:center;gap:8px}
+.subcat-btn:hover{border-color:var(--border2);background:var(--surface2);color:var(--text)}.subcat-btn.selected{font-weight:500;color:var(--text)}
+.subcat-btn-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.sel-cat-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:500;margin-bottom:11px;cursor:pointer}
+.change-hint{font-size:10px;font-weight:400;opacity:.7}
+.form-group{margin-bottom:12px}
+label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.6px}
+.form-input,.form-textarea,.form-select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 13px;color:var(--text);font-size:13.5px;font-family:inherit;outline:none;transition:border-color .15s}
+.form-input:focus,.form-textarea:focus{border-color:var(--accent)}
+.form-input::placeholder,.form-textarea::placeholder{color:var(--text3)}
+.form-textarea{resize:vertical;min-height:65px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.char-count{font-size:10.5px;color:var(--text3);text-align:right;margin-top:3px}
+.err{color:var(--red);font-size:11.5px;margin-top:3px;display:none}
+.form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.pri-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pri-opt{padding:7px 4px;border-radius:var(--radius-sm);border:1.5px solid var(--border);cursor:pointer;text-align:center;font-size:11.5px;font-weight:500;transition:all .15s;background:none;font-family:inherit}
+.pri-opt.high{color:var(--red)}.pri-opt.high.sel{background:var(--red-soft);border-color:var(--red)}
+.pri-opt.medium{color:var(--amber)}.pri-opt.medium.sel{background:var(--amber-soft);border-color:var(--amber)}
+.pri-opt.low{color:var(--green)}.pri-opt.low.sel{background:var(--green-soft);border-color:var(--green)}
+
+/* REMINDER SECTION IN FORM */
+.reminder-section{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 14px;margin-top:2px}
+.reminder-section-title{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.reminder-toggle-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.toggle-switch{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.toggle-slider{position:absolute;inset:0;background:var(--surface3);border-radius:20px;cursor:pointer;transition:.2s}
+.toggle-slider::before{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--text3);transition:.2s}
+.toggle-switch input:checked+.toggle-slider{background:var(--accent)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(16px);background:#fff}
+.reminder-fields{display:none}.reminder-fields.show{display:block}
+.datetime-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ── TOAST ── */
+.toast-wrap{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:7px;z-index:9000}
+.toast{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:11px 15px;font-size:13px;color:var(--text);display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);animation:tIn .28s cubic-bezier(.4,0,.2,1);min-width:210px;max-width:320px}
+.toast.coin-toast{background:linear-gradient(135deg,#1a1608,#211b08);border-color:rgba(245,200,66,0.3)}
+.toast.out{animation:tOut .25s forwards}
+@keyframes tIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes tOut{to{opacity:0;transform:translateX(16px)}}
+
+/* ── MOBILE ── */
+.mob-btn{display:none;position:fixed;top:14px;left:14px;z-index:60;width:38px;height:38px;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;align-items:center;justify-content:center;font-size:17px;color:var(--text)}
+@media(max-width:1100px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){
+  body{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:-280px;top:0;height:100vh;z-index:50;transition:left .28s;width:272px}
+  .sidebar.open{left:0;box-shadow:4px 0 24px rgba(0,0,0,.5)}
+  .mob-btn{display:flex}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .topbar,.toolbar,.dashboard,.task-area,.breadcrumb-bar{padding-left:18px;padding-right:18px}
+  .notif-panel{width:100%;right:-100%}
+}
+@media(max-width:560px){
+  .form-row,.form-row-3{grid-template-columns:1fr}
+  .modal{padding:18px}
+  .cat-grid{grid-template-columns:repeat(3,1fr)}
+  .subcat-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<button class="mob-btn" onclick="toggleSidebar()">☰</button>
+
+<!-- ══════ SIDEBAR ══════ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo"><div class="logo"><span class="logo-dot"></span>Taskflow</div></div>
+  <nav class="sidebar-nav">
+    <!-- Coin widget -->
+    <div class="coin-sidebar" id="sb-coin">
+      <div class="coin-sidebar-top">
+        <span class="coin-icon-lg">🪙</span>
+        <div>
+          <div class="coin-title">Taskflow Coins</div>
+          <div class="coin-amount" id="sb-coins">0</div>
+          <div class="coin-sub">+15 per task completed</div>
+        </div>
+      </div>
+      <div class="coin-level-bar-wrap"><div class="coin-level-bar" id="sb-level-bar" style="width:0%"></div></div>
+      <div class="coin-level-label"><span id="sb-level-name">Beginner</span><span id="sb-level-next">Next: 100</span></div>
+    </div>
+
+    <div class="nav-section-label">Views</div>
+    <button class="nav-item active" onclick="setView('all')" id="nav-all"><span class="nav-icon">⊞</span>All Tasks<span class="nav-count" id="cnt-all">0</span></button>
+    <button class="nav-item" onclick="setView('today')" id="nav-today"><span class="nav-icon">☀</span>Today<span class="nav-count" id="cnt-today">0</span></button>
+    <button class="nav-item" onclick="setView('pending')" id="nav-pending"><span class="nav-icon">◷</span>Pending<span class="nav-count" id="cnt-pending">0</span></button>
+    <button class="nav-item" onclick="setView('completed')" id="nav-completed"><span class="nav-icon">✓</span>Completed<span class="nav-count" id="cnt-completed">0</span></button>
+    <button class="nav-item" onclick="setView('overdue')" id="nav-overdue"><span class="nav-icon">⚠</span>Overdue<span class="nav-count" id="cnt-overdue">0</span></button>
+
+    <div class="nav-section-label" style="margin-top:8px">Categories</div>
+    <div id="cat-tree"></div>
+  </nav>
+  <div class="sidebar-progress">
+    <div class="progress-title">Overall Progress</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="progress-label"><span id="prog-text">0 of 0 done</span><span id="prog-pct">0%</span></div>
+  </div>
+</aside>
+
+<!-- ══════ MAIN ══════ -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="view-title">All Tasks</div>
+      <div class="page-subtitle" id="view-sub"></div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-notif" onclick="toggleNotifPanel()" title="Notifications & Reminders" id="notif-btn">🔔<span class="notif-badge" id="notif-badge"></span></button>
+      <button class="btn btn-primary" onclick="openModal()">+ Add Task</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="dashboard">
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="stat-label">Total</div><div class="stat-value" id="s-total">0</div><div class="stat-sub">all tasks</div></div>
+      <div class="stat-card green"><div class="stat-label">Done</div><div class="stat-value" id="s-done">0</div><div class="stat-sub">completed</div></div>
+      <div class="stat-card amber"><div class="stat-label">Pending</div><div class="stat-value" id="s-pending">0</div><div class="stat-sub">in progress</div></div>
+      <div class="stat-card red"><div class="stat-label">Overdue</div><div class="stat-value" id="s-overdue">0</div><div class="stat-sub">past due</div></div>
+      <div class="stat-card coin-card" onclick="openNotifPanel('coins')" style="cursor:pointer">
+        <div class="stat-label">🪙 Coins</div>
+        <div class="stat-value" id="s-coins">0</div>
+        <div class="stat-sub" id="s-level">Beginner</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="breadcrumb-bar" id="breadcrumb"></div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" type="text" placeholder="Search tasks…" id="search-input" oninput="renderTasks()" maxlength="100">
+    </div>
+    <div class="filter-group">
+      <button class="filter-btn active" onclick="setFilter('all')" id="filter-all">All</button>
+      <button class="filter-btn" onclick="setFilter('pending')" id="filter-pending">Active</button>
+      <button class="filter-btn" onclick="setFilter('completed')" id="filter-completed">Done</button>
+    </div>
+    <select class="sort-select" onchange="setSort(this.value)">
+      <option value="created">Newest first</option>
+      <option value="due">By due date</option>
+      <option value="priority">By priority</option>
+      <option value="alpha">Alphabetical</option>
+    </select>
+  </div>
+
+  <div class="task-area">
+    <div class="task-list" id="task-list"></div>
+  </div>
+</main>
+
+<!-- ══════ NOTIFICATION PANEL ══════ -->
+<div class="notif-panel" id="notif-panel">
+  <div class="notif-panel-header">
+    <div class="notif-panel-title">Notifications</div>
+    <button class="notif-close" onclick="closeNotifPanel()">✕</button>
+  </div>
+  <div class="notif-tabs">
+    <button class="notif-tab active" onclick="switchNotifTab('countdowns')" id="tab-countdowns">⏱ Countdowns</button>
+    <button class="notif-tab" onclick="switchNotifTab('reminders')" id="tab-reminders">🔔 Reminders</button>
+    <button class="notif-tab" onclick="switchNotifTab('coins')" id="tab-coins">🪙 Coins</button>
+  </div>
+  <div class="notif-body" id="notif-body"></div>
+</div>
+
+<!-- ══════ MODAL ══════ -->
+<div class="modal-overlay" id="modal-overlay" style="display:none" onclick="overlayClick(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">New Task</div>
+    <div class="modal-sub" id="modal-sub">Step 1 of 3 — Choose a category</div>
+
+    <div class="step-ind" id="step-ind">
+      <div class="step active" id="si1"><span class="step-num">1</span><span>Category</span></div>
+      <div class="step-sep"></div>
+      <div class="step" id="si2"><span class="step-num">2</span><span>Subcategory</span></div>
+      <div class="step-sep"></div>
+      <div class="step" id="si3"><span class="step-num">3</span><span>Details</span></div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="step1"><div class="cat-grid" id="cat-grid"></div></div>
+
+    <!-- Step 2 -->
+    <div id="step2" style="display:none">
+      <div id="sel-cat-badge"></div>
+      <div class="subcat-grid" id="subcat-grid"></div>
+      <div style="margin-top:12px"><button class="btn btn-ghost" onclick="goStep(1)" style="width:100%">← Back to Categories</button></div>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="step3" style="display:none">
+      <form onsubmit="saveTask(event)" novalidate>
+        <div id="s3-badges" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+
+        <div class="form-group">
+          <label>Task title *</label>
+          <input class="form-input" type="text" id="t-title" placeholder="What needs to be done?" maxlength="120" oninput="onTitleInput()">
+          <div class="char-count"><span id="char-cnt">0</span>/120</div>
+          <div class="err" id="title-err">Please enter a task title.</div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes <span style="text-transform:none;font-weight:400;color:var(--text3)">(optional)</span></label>
+          <textarea class="form-textarea" id="t-notes" placeholder="Add details, links, context…" maxlength="500"></textarea>
+        </div>
+
+        <!-- Due Date + Time + Priority -->
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Due date</label>
+            <input class="form-input" type="date" id="t-due" onchange="onDueDateChange()">
+          </div>
+          <div class="form-group">
+            <label>Due time</label>
+            <input class="form-input" type="time" id="t-time" placeholder="--:--">
+          </div>
+          <div class="form-group">
+            <label>Priority</label>
+            <div class="pri-grid">
+              <button type="button" class="pri-opt high" id="p-high" onclick="setPri('high')">↑</button>
+              <button type="button" class="pri-opt medium sel" id="p-medium" onclick="setPri('medium')">→</button>
+              <button type="button" class="pri-opt low" id="p-low" onclick="setPri('low')">↓</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reminder Section -->
+        <div class="reminder-section">
+          <div class="reminder-section-title">🔔 Reminder</div>
+          <div class="reminder-toggle-row">
+            <span style="font-size:13px;color:var(--text2)">Set a reminder for this task</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="reminder-toggle" onchange="toggleReminder()">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+          <div class="reminder-fields" id="reminder-fields">
+            <div class="datetime-row">
+              <div class="form-group" style="margin-bottom:0">
+                <label>Reminder date</label>
+                <input class="form-input" type="date" id="r-date">
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label>Reminder time</label>
+                <input class="form-input" type="time" id="r-time">
+              </div>
+            </div>
+            <div style="font-size:11px;color:var(--text3);margin-top:7px">💡 You'll get a browser notification when the reminder fires.</div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-ghost" onclick="goStep(2)">← Back</button>
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modal-submit">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// DATA CONSTANTS
+// ═══════════════════════════════════════════════════════════════════════════
+const CATS = {
+  Work:     { emoji:'📁', color:'#6c8bff', soft:'rgba(108,139,255,0.12)', subs:['Meetings','Emails','Projects','Deadlines','Client Work'] },
+  Personal: { emoji:'🏠', color:'#a78bfa', soft:'rgba(167,139,250,0.12)', subs:['Daily Tasks','Family','Shopping','Travel','Hobbies'] },
+  Health:   { emoji:'🧠', color:'#3ecf8e', soft:'rgba(62,207,142,0.12)',  subs:['Exercise','Diet','Meditation','Sleep','Doctor Appointments'] },
+  Finance:  { emoji:'💰', color:'#f59e0b', soft:'rgba(245,158,11,0.12)',  subs:['Bills','Savings','Investments','Expenses','Budget Planning'] },
+  Learning: { emoji:'📚', color:'#f87171', soft:'rgba(248,113,113,0.12)', subs:['Courses','Coding Practice','Reading','Research','Assignments'] },
+};
+const CAT_NAMES = Object.keys(CATS);
+const KEY = 'taskflow_v3';
+const COINS_PER_TASK = 15;
+const LEVELS = [
+  {name:'Beginner',min:0,max:99},
+  {name:'Explorer',min:100,max:299},
+  {name:'Achiever',min:300,max:599},
+  {name:'Champion',min:600,max:999},
+  {name:'Legend',min:1000,max:1999},
+  {name:'Master',min:2000,max:Infinity},
+];
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SANITIZE
+// ═══════════════════════════════════════════════════════════════════════════
+function esc(s){return String(s||'').replace(/[<>"'&]/g,c=>({'<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','&':'&amp;'}[c]));}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════════════════
+const ST = {
+  tasks:[], coins:0, coinHistory:[],
+  view:'all', filter:'all', sort:'created', catF:null, subF:null,
+  openCats: Object.fromEntries(CAT_NAMES.map(c=>[c,false]))
+};
+let editId=null, selPri='medium', selCat=null, selSub=null, curStep=1;
+let notifPanelOpen=false, activeNotifTab='countdowns';
+let countdownInterval=null;
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PERSISTENCE
+// ═══════════════════════════════════════════════════════════════════════════
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const p=JSON.parse(raw);
+      if(p.tasks&&Array.isArray(p.tasks)) ST.tasks=p.tasks.filter(t=>t&&t.id&&t.title);
+      if(typeof p.coins==='number') ST.coins=p.coins;
+      if(Array.isArray(p.coinHistory)) ST.coinHistory=p.coinHistory;
+    }
+  }catch{}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify({tasks:ST.tasks,coins:ST.coins,coinHistory:ST.coinHistory}));}catch{}
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TASK FACTORY
+// ═══════════════════════════════════════════════════════════════════════════
+function mkTask(d){
+  const title=String(d.title||'').trim().slice(0,120);
+  if(!title)return null;
+  const cat=CATS[d.category]?d.category:'Work';
+  const cd=CATS[cat];
+  const sub=cd.subs.includes(d.subcategory)?d.subcategory:cd.subs[0];
+  return{
+    id:crypto.randomUUID(),
+    title,
+    notes:String(d.notes||'').trim().slice(0,500),
+    category:cat,subcategory:sub,
+    due:d.due||null,
+    dueTime:d.dueTime||null,
+    reminder:d.reminder||null,   // ISO datetime string or null
+    priority:['high','medium','low'].includes(d.priority)?d.priority:'medium',
+    completed:false,
+    createdAt:new Date().toISOString(),
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CRUD
+// ═══════════════════════════════════════════════════════════════════════════
+function addTask(d){const t=mkTask(d);if(!t)return;ST.tasks.unshift(t);save();scheduleReminder(t);render();toast('Task added','🟢');}
+
+function updateTask(id,d){
+  const i=ST.tasks.findIndex(t=>t.id===id);if(i<0)return;
+  const cat=CATS[d.category]?d.category:'Work';const cd=CATS[cat];
+  const sub=cd.subs.includes(d.subcategory)?d.subcategory:cd.subs[0];
+  ST.tasks[i]={...ST.tasks[i],
+    title:String(d.title||'').trim().slice(0,120),
+    notes:String(d.notes||'').trim().slice(0,500),
+    category:cat,subcategory:sub,
+    due:d.due||null,dueTime:d.dueTime||null,
+    reminder:d.reminder||null,priority:d.priority
+  };
+  save();scheduleReminder(ST.tasks[i]);render();toast('Task updated','✏');
+}
+
+function toggleTask(id){
+  const t=ST.tasks.find(t=>t.id===id);if(!t)return;
+  const wasCompleted=t.completed;
+  t.completed=!t.completed;
+  if(!wasCompleted&&t.completed){
+    // Award coins
+    ST.coins+=COINS_PER_TASK;
+    ST.coinHistory.unshift({taskId:id,title:t.title,amount:COINS_PER_TASK,ts:new Date().toISOString()});
+    if(ST.coinHistory.length>100)ST.coinHistory=ST.coinHistory.slice(0,100);
+    save();
+    showCoinBurst(id);
+    toast(`+${COINS_PER_TASK} Taskflow Coins earned! 🪙 Total: ${ST.coins}`,'🪙','coin-toast');
+    checkLevelUp(ST.coins-COINS_PER_TASK,ST.coins);
+  }else{
+    save();
+  }
+  render();
+}
+
+function deleteTask(id){
+  const card=document.querySelector(`.task-card[data-id="${CSS.escape(id)}"]`);
+  if(card){card.classList.add('removing');setTimeout(()=>{ST.tasks=ST.tasks.filter(t=>t.id!==id);save();render();},265);}
+  else{ST.tasks=ST.tasks.filter(t=>t.id!==id);save();render();}
+  toast('Task deleted','🗑');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COINS & LEVELS
+// ═══════════════════════════════════════════════════════════════════════════
+function getLevel(coins){
+  return LEVELS.find(l=>coins>=l.min&&coins<=l.max)||LEVELS[0];
+}
+function getLevelProgress(coins){
+  const l=getLevel(coins);
+  if(l.max===Infinity)return 100;
+  return Math.round((coins-l.min)/(l.max-l.min+1)*100);
+}
+function checkLevelUp(oldCoins,newCoins){
+  const oldLvl=getLevel(oldCoins);const newLvl=getLevel(newCoins);
+  if(newLvl.name!==oldLvl.name){
+    setTimeout(()=>toast(`🎉 Level Up! You're now a ${newLvl.name}!`,'⭐'),600);
+  }
+}
+function showCoinBurst(taskId){
+  const card=document.querySelector(`.task-card[data-id="${CSS.escape(taskId)}"]`);
+  if(!card)return;
+  const rect=card.getBoundingClientRect();
+  const el=document.createElement('div');
+  el.className='coin-burst';
+  el.textContent=`+${COINS_PER_TASK} 🪙`;
+  el.style.cssText=`left:${rect.left+rect.width/2-30}px;top:${rect.top+10}px`;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),950);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REMINDERS
+// ═══════════════════════════════════════════════════════════════════════════
+let reminderTimers={};
+function scheduleReminder(task){
+  if(!task.reminder||task.completed)return;
+  const ms=new Date(task.reminder).getTime()-Date.now();
+  if(ms<=0)return;
+  if(reminderTimers[task.id])clearTimeout(reminderTimers[task.id]);
+  reminderTimers[task.id]=setTimeout(()=>fireReminder(task.id),ms);
+}
+function scheduleAllReminders(){ST.tasks.forEach(t=>scheduleReminder(t));}
+function fireReminder(id){
+  const t=ST.tasks.find(t=>t.id===id);if(!t||t.completed)return;
+  // Browser notification
+  if(Notification.permission==='granted'){
+    new Notification('Taskflow Reminder 🔔',{body:`Don't forget: ${t.title}`,icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><text y="26" font-size="26">🔔</text></svg>'});
+  }
+  toast(`🔔 Reminder: "${t.title.slice(0,40)}"`,  '🔔');
+  // Mark reminder as fired
+  t.reminder=null;save();render();
+  if(notifPanelOpen)renderNotifBody();
+}
+function requestNotifPermission(){
+  if('Notification' in window&&Notification.permission==='default'){
+    Notification.requestPermission();
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COUNTDOWN HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+function getDueMs(task){
+  if(!task.due)return null;
+  const dateStr=task.due+'T'+(task.dueTime||'23:59');
+  return new Date(dateStr).getTime();
+}
+function formatCountdown(ms){
+  if(ms<=0)return{text:'Overdue',cls:'urgent'};
+  const s=Math.floor(ms/1000),m=Math.floor(s/60),h=Math.floor(m/60),d=Math.floor(h/24);
+  let text;
+  if(d>0)text=`${d}d ${h%24}h left`;
+  else if(h>0)text=`${h}h ${m%60}m left`;
+  else if(m>0)text=`${m}m ${s%60}s left`;
+  else text=`${s}s left`;
+  const cls=ms<3600000?'urgent':ms<86400000?'soon':'safe';
+  return{text,cls};
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// FILTER
+// ═══════════════════════════════════════════════════════════════════════════
+function getFiltered(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const q=(document.getElementById('search-input')?.value||'').toLowerCase().trim();
+  return ST.tasks.filter(t=>{
+    if(q&&!t.title.toLowerCase().includes(q)&&!(t.notes||'').toLowerCase().includes(q))return false;
+    if(ST.catF&&t.category!==ST.catF)return false;
+    if(ST.subF&&t.subcategory!==ST.subF)return false;
+    const due=t.due?new Date(t.due+'T00:00:00'):null;
+    switch(ST.view){
+      case 'today':     return due&&due.getTime()===today.getTime()&&!t.completed;
+      case 'pending':   return !t.completed;
+      case 'completed': return t.completed;
+      case 'overdue':   return due&&due<today&&!t.completed;
+    }
+    if(ST.filter==='pending')return !t.completed;
+    if(ST.filter==='completed')return t.completed;
+    return true;
+  }).sort((a,b)=>{
+    switch(ST.sort){
+      case 'due':
+        const da=getDueMs(a)||Infinity,db=getDueMs(b)||Infinity;return da-db;
+      case 'priority':return['high','medium','low'].indexOf(a.priority)-['high','medium','low'].indexOf(b.priority);
+      case 'alpha':return a.title.localeCompare(b.title);
+      default:return new Date(b.createdAt)-new Date(a.createdAt);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// RENDER MASTER
+// ═══════════════════════════════════════════════════════════════════════════
+function render(){renderStats();renderSidebar();renderBreadcrumb();renderTasks();if(notifPanelOpen)renderNotifBody();}
+
+function renderStats(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const total=ST.tasks.length,done=ST.tasks.filter(t=>t.completed).length,
+        pend=ST.tasks.filter(t=>!t.completed).length,
+        over=ST.tasks.filter(t=>!t.completed&&t.due&&new Date(t.due+'T00:00:00')<today).length;
+  document.getElementById('s-total').textContent=total;
+  document.getElementById('s-done').textContent=done;
+  document.getElementById('s-pending').textContent=pend;
+  document.getElementById('s-overdue').textContent=over;
+  document.getElementById('s-coins').textContent=ST.coins;
+  const lvl=getLevel(ST.coins);
+  document.getElementById('s-level').textContent=lvl.name;
+  // progress
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-text').textContent=`${done} of ${total} done`;
+  document.getElementById('prog-pct').textContent=pct+'%';
+  // sidebar coin widget
+  document.getElementById('sb-coins').textContent=ST.coins;
+  document.getElementById('sb-level-name').textContent=lvl.name;
+  document.getElementById('sb-level-next').textContent=lvl.max===Infinity?'MAX':('Next: '+lvl.max);
+  document.getElementById('sb-level-bar').style.width=getLevelProgress(ST.coins)+'%';
+  // notification badge
+  const pendingReminders=ST.tasks.filter(t=>!t.completed&&t.reminder&&new Date(t.reminder)>new Date()).length;
+  document.getElementById('notif-badge').classList.toggle('show',pendingReminders>0);
+}
+
+function renderSidebar(){
+  const today=new Date();today.setHours(0,0,0,0);
+  document.getElementById('cnt-all').textContent=ST.tasks.length;
+  document.getElementById('cnt-today').textContent=ST.tasks.filter(t=>!t.completed&&t.due&&new Date(t.due+'T00:00:00').getTime()===today.getTime()).length;
+  document.getElementById('cnt-pending').textContent=ST.tasks.filter(t=>!t.completed).length;
+  document.getElementById('cnt-completed').textContent=ST.tasks.filter(t=>t.completed).length;
+  document.getElementById('cnt-overdue').textContent=ST.tasks.filter(t=>!t.completed&&t.due&&new Date(t.due+'T00:00:00')<today).length;
+  document.getElementById('cat-tree').innerHTML=CAT_NAMES.map(cat=>{
+    const cd=CATS[cat],cnt=ST.tasks.filter(t=>t.category===cat).length,open=ST.openCats[cat],catActive=ST.catF===cat&&!ST.subF;
+    return`<div class="cat-section">
+      <button class="cat-header" onclick="toggleCat('${cat}')" style="color:${catActive?cd.color:''}">
+        <span class="cat-emoji">${cd.emoji}</span><span class="cat-label">${cat}</span>
+        <span class="cat-badge">${cnt}</span><span class="cat-arrow ${open?'open':''}">▶</span>
+      </button>
+      <div class="cat-children ${open?'open':''}">
+        <button class="subcat-item ${catActive?'active':''}" onclick="setCatF('${cat}',null)" style="font-style:italic;color:var(--text3);font-size:11.5px">All in ${cat}</button>
+        ${cd.subs.map(sub=>{
+          const sc=ST.tasks.filter(t=>t.category===cat&&t.subcategory===sub).length;
+          const active=ST.subF===sub&&ST.catF===cat;
+          return`<button class="subcat-item ${active?'active':''}" onclick="setCatF('${cat}','${sub}')">
+            <span class="subcat-dot" style="background:${cd.color}"></span>
+            <span style="flex:1">${esc(sub)}</span><span class="subcat-count">${sc}</span>
+          </button>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderBreadcrumb(){
+  const bc=document.getElementById('breadcrumb');
+  let html=`<span class="bc-item ${!ST.catF?'active':''}" onclick="setView('all')">All Tasks</span>`;
+  if(ST.catF){const cd=CATS[ST.catF];html+=`<span class="bc-sep">›</span><span class="bc-item ${!ST.subF?'active':''}" onclick="setCatF('${ST.catF}',null)" style="color:${cd.color}">${cd.emoji} ${ST.catF}</span>`;}
+  if(ST.subF)html+=`<span class="bc-sep">›</span><span class="bc-item active">${esc(ST.subF)}</span>`;
+  bc.innerHTML=html;
+}
+
+function renderTasks(){
+  const list=document.getElementById('task-list');
+  const tasks=getFiltered();
+  if(!tasks.length){
+    const q=(document.getElementById('search-input')?.value||'').trim();
+    list.innerHTML=`<div class="empty-state">
+      <div class="empty-icon">${q?'⌕':'✓'}</div>
+      <div class="empty-title">${q?'No results found':'All clear!'}</div>
+      <div class="empty-body">${q?`Nothing matches "<strong>${esc(q)}</strong>"`:ST.catF||ST.subF?'No tasks in this category yet.':'Add your first task to get started.'}</div>
+      ${!q?`<button class="btn btn-primary" onclick="openModal()">+ Add Task</button>`:''}
+    </div>`;return;
+  }
+  const today=new Date();today.setHours(0,0,0,0);
+  const pend=tasks.filter(t=>!t.completed),done=tasks.filter(t=>t.completed);
+  let html='';
+  if(pend.length){if(done.length)html+=`<div class="section-header">Active (${pend.length})</div>`;html+=pend.map(t=>cardHTML(t,today)).join('');}
+  if(done.length){html+=`<div class="section-header">Completed (${done.length})</div>`;html+=done.map(t=>cardHTML(t,today)).join('');}
+  list.innerHTML=html;
+}
+
+function cardHTML(t,today){
+  const cd=CATS[t.category]||CATS.Work;
+  const priCls={high:'pri-high',medium:'pri-medium',low:'pri-low'}[t.priority];
+  const priLbl={high:'↑ High',medium:'→ Med',low:'↓ Low'}[t.priority];
+  // Due chip
+  let duePart='';
+  if(t.due){
+    const dueDay=new Date(t.due+'T00:00:00'),diff=Math.round((dueDay-today)/86400000);
+    let cls='chip chip-due',lbl;
+    if(!t.completed){
+      if(diff<0){cls+=' overdue';lbl=`⚠ ${Math.abs(diff)}d overdue`;}
+      else if(diff===0){cls+=' soon';lbl=t.dueTime?`📅 Today ${t.dueTime}`:'📅 Today';}
+      else if(diff===1){cls+=' soon';lbl=t.dueTime?`📅 Tomorrow ${t.dueTime}`:'📅 Tomorrow';}
+      else lbl=`📅 ${dueDay.toLocaleDateString('en-US',{month:'short',day:'numeric'})}${t.dueTime?' '+t.dueTime:''}`;
+    }else{lbl=`📅 ${dueDay.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`;}
+    duePart=`<span class="${cls}">${esc(lbl)}</span>`;
+  }
+  // Reminder chip
+  let remPart='';
+  if(t.reminder&&!t.completed){
+    const remDate=new Date(t.reminder);
+    if(remDate>new Date()){
+      remPart=`<span class="chip chip-reminder">🔔 ${remDate.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</span>`;
+    }
+  }
+  // Countdown
+  let cdPart='';
+  if(!t.completed&&t.due){
+    const dueMs=getDueMs(t),now=Date.now();
+    const {text,cls}=formatCountdown(dueMs-now);
+    cdPart=`<div class="task-countdown"><span class="tc-label">Time left:</span><span class="tc-val ${cls}" data-due="${dueMs}">${esc(text)}</span></div>`;
+  }else if(t.completed){
+    cdPart=`<div class="task-countdown"><span class="tc-val done">✓ Completed · +${COINS_PER_TASK} 🪙</span></div>`;
+  }
+  return`<div class="task-card ${t.completed?'completed':''}" data-id="${t.id}">
+    <div class="checkbox ${t.completed?'checked':''}" onclick="toggleTask('${t.id}')" role="checkbox" aria-checked="${t.completed}" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' ')toggleTask('${t.id}')"></div>
+    <div class="task-body">
+      <div class="task-title">${esc(t.title)}</div>
+      <div class="task-meta">
+        <span class="chip" style="background:${cd.soft};color:${cd.color}">${cd.emoji} ${esc(t.category)}</span>
+        <span class="chip chip-subcat">· ${esc(t.subcategory)}</span>
+        <span class="chip chip-pri ${priCls}">${priLbl}</span>
+        ${duePart}${remPart}
+      </div>
+      ${t.notes?`<div class="task-notes-preview">${esc(t.notes).slice(0,90)}${t.notes.length>90?'…':''}</div>`:''}
+      ${cdPart}
+    </div>
+    <div class="task-actions">
+      <button class="action-btn" onclick="openEdit('${t.id}')" title="Edit">✏</button>
+      <button class="action-btn del" onclick="deleteTask('${t.id}')" title="Delete">✕</button>
+    </div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LIVE COUNTDOWN TICKER
+// ═══════════════════════════════════════════════════════════════════════════
+function startCountdownTicker(){
+  if(countdownInterval)clearInterval(countdownInterval);
+  countdownInterval=setInterval(()=>{
+    document.querySelectorAll('.tc-val[data-due]').forEach(el=>{
+      const dueMs=parseInt(el.dataset.due),now=Date.now();
+      const {text,cls}=formatCountdown(dueMs-now);
+      el.textContent=text;
+      el.className='tc-val '+cls;
+    });
+    if(notifPanelOpen&&activeNotifTab==='countdowns')renderNotifBody();
+  },1000);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NOTIFICATION PANEL
+// ═══════════════════════════════════════════════════════════════════════════
+function toggleNotifPanel(){
+  notifPanelOpen?closeNotifPanel():openNotifPanel(activeNotifTab);
+}
+function openNotifPanel(tab){
+  notifPanelOpen=true;
+  document.getElementById('notif-panel').classList.add('open');
+  switchNotifTab(tab||activeNotifTab);
+  requestNotifPermission();
+}
+function closeNotifPanel(){
+  notifPanelOpen=false;
+  document.getElementById('notif-panel').classList.remove('open');
+}
+function switchNotifTab(tab){
+  activeNotifTab=tab;
+  document.querySelectorAll('.notif-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('tab-'+tab)?.classList.add('active');
+  renderNotifBody();
+}
+
+function renderNotifBody(){
+  const body=document.getElementById('notif-body');
+  if(activeNotifTab==='countdowns') body.innerHTML=renderCountdowns();
+  else if(activeNotifTab==='reminders') body.innerHTML=renderRemindersTab();
+  else body.innerHTML=renderCoinsTab();
+}
+
+function renderCountdowns(){
+  const now=Date.now();
+  const tasks=ST.tasks.filter(t=>t.due).sort((a,b)=>(getDueMs(a)||Infinity)-(getDueMs(b)||Infinity));
+  if(!tasks.length)return`<div class="notif-empty"><div class="notif-empty-icon">⏱</div><div class="notif-empty-text">No tasks with due dates yet.</div></div>`;
+
+  return tasks.map(t=>{
+    const dueMs=getDueMs(t);
+    const msLeft=dueMs-now;
+    const {text,cls}=t.completed?{text:'Completed ✓',cls:'done'}:formatCountdown(msLeft);
+    const cd=CATS[t.category]||CATS.Work;
+    let urgencyCls='',totalMs=dueMs-new Date(t.createdAt).getTime(),elapsed=now-new Date(t.createdAt).getTime();
+    if(!t.completed){
+      urgencyCls=cls==='urgent'?'urgent':cls==='soon'?'soon':'';
+      totalMs=Math.max(totalMs,1);
+    }
+    const progPct=t.completed?100:Math.min(100,Math.round(elapsed/totalMs*100));
+    const progColor=t.completed?'var(--green)':cls==='urgent'?'var(--red)':cls==='soon'?'var(--amber)':'var(--accent)';
+    const dueStr=t.dueTime?`${t.due} ${t.dueTime}`:t.due;
+    return`<div class="countdown-item ${t.completed?'done-item':urgencyCls}">
+      <div class="cd-title">
+        ${t.completed?'<span style="color:var(--green);font-size:12px">✓</span>':''}
+        ${esc(t.title.slice(0,55))}${t.title.length>55?'…':''}
+        <span class="cd-cat" style="background:${cd.soft};color:${cd.color}">${cd.emoji} ${esc(t.category)}</span>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">📅 ${esc(dueStr)}</div>
+      <div class="cd-time-row">
+        <span class="cd-countdown ${cls}">${esc(text)}</span>
+        <div class="cd-progress-mini"><div class="cd-progress-fill" style="width:${progPct}%;background:${progColor}"></div></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderRemindersTab(){
+  const now=new Date();
+  const active=ST.tasks.filter(t=>!t.completed&&t.reminder&&new Date(t.reminder)>now)
+    .sort((a,b)=>new Date(a.reminder)-new Date(b.reminder));
+  const fired=ST.tasks.filter(t=>t.completed&&ST.coinHistory.find(c=>c.taskId===t.id));
+
+  if(!active.length&&!fired.length)return`<div class="notif-empty"><div class="notif-empty-icon">🔔</div><div class="notif-empty-text">No active reminders.<br>Set a reminder when adding a task.</div></div>`;
+
+  let html='';
+  if(active.length){
+    html+=`<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:8px">Upcoming (${active.length})</div>`;
+    html+=active.map(t=>{
+      const rem=new Date(t.reminder);
+      const msLeft=rem-now;
+      const {text,cls}=formatCountdown(msLeft);
+      const cd=CATS[t.category]||CATS.Work;
+      return`<div class="countdown-item ${cls==='urgent'?'urgent':cls==='soon'?'soon':''}">
+        <div class="cd-title">${esc(t.title.slice(0,50))}${t.title.length>50?'…':''}<span class="cd-cat" style="background:${cd.soft};color:${cd.color}">${cd.emoji}</span></div>
+        <div class="cd-time-row">
+          <div class="cd-reminder-time">🔔 ${rem.toLocaleDateString('en-US',{month:'short',day:'numeric'})} · ${rem.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'})}</div>
+          <span class="cd-countdown ${cls}">${esc(text)}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  return html||`<div class="notif-empty"><div class="notif-empty-icon">🔔</div><div class="notif-empty-text">All reminders sent!</div></div>`;
+}
+
+function renderCoinsTab(){
+  const lvl=getLevel(ST.coins);
+  const pct=getLevelProgress(ST.coins);
+  const nextLvl=LEVELS[LEVELS.indexOf(lvl)+1];
+  let html=`<div class="coin-total-row">
+    <span style="font-size:28px">🪙</span>
+    <div>
+      <div class="coin-total-num">${ST.coins} coins</div>
+      <div class="coin-level-name">${lvl.name}</div>
+    </div>
+    <div style="flex:1"></div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:rgba(245,200,66,.5)">${nextLvl?`${lvl.max-ST.coins+1} to ${nextLvl.name}`:'MAX LEVEL'}</div>
+    </div>
+  </div>
+  <div class="coin-level-bar-wrap" style="background:rgba(245,200,66,.1);height:5px;border-radius:20px;overflow:hidden;margin-bottom:14px">
+    <div style="height:100%;border-radius:20px;background:linear-gradient(90deg,var(--coin),#ffed86);width:${pct}%;transition:width .6s"></div>
+  </div>`;
+
+  if(!ST.coinHistory.length){
+    html+=`<div class="notif-empty"><div class="notif-empty-icon">🪙</div><div class="notif-empty-text">Complete tasks to earn coins!</div></div>`;
+  }else{
+    html+=`<div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:10px">Earned History</div>`;
+    html+=ST.coinHistory.slice(0,30).map(h=>{
+      const d=new Date(h.ts);
+      const timeStr=d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+      return`<div class="coin-item">
+        <div class="coin-item-icon">🪙</div>
+        <div class="coin-item-info">
+          <div class="coin-item-title">${esc(h.title)}</div>
+          <div class="coin-item-time">${esc(timeStr)}</div>
+        </div>
+        <div class="coin-item-amount">+${h.amount}</div>
+      </div>`;
+    }).join('');
+  }
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════════════════════════
+function setView(v){
+  ST.view=v;ST.catF=null;ST.subF=null;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-'+v)?.classList.add('active');
+  const titles={all:'All Tasks',today:'Today',pending:'Pending',completed:'Completed',overdue:'Overdue'};
+  document.getElementById('view-title').textContent=titles[v]||'All Tasks';
+  document.getElementById('view-sub').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  render();
+}
+function toggleCat(cat){ST.openCats[cat]=!ST.openCats[cat];renderSidebar();}
+function setCatF(cat,sub){
+  ST.catF=cat;ST.subF=sub;ST.view='all';
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-all')?.classList.add('active');
+  if(cat)ST.openCats[cat]=true;
+  const cd=CATS[cat]||{};
+  document.getElementById('view-title').textContent=sub?sub:(cat?`${cd.emoji} ${cat}`:'All Tasks');
+  document.getElementById('view-sub').textContent=sub&&cat?`${cd.emoji} ${cat}`:new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  render();
+}
+function setFilter(f){
+  ST.filter=f;
+  document.querySelectorAll('.filter-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('filter-'+f)?.classList.add('active');
+  renderTasks();
+}
+function setSort(s){ST.sort=s;renderTasks();}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════════════════════════════════════
+function openModal(){
+  editId=null;selCat=null;selSub=null;selPri='medium';
+  document.getElementById('modal-title').textContent='New Task';
+  document.getElementById('modal-overlay').style.display='flex';
+  document.getElementById('step-ind').style.display='flex';
+  document.getElementById('t-title').value='';
+  document.getElementById('t-notes').value='';
+  document.getElementById('t-due').value='';
+  document.getElementById('t-time').value='';
+  document.getElementById('r-date').value='';
+  document.getElementById('r-time').value='';
+  document.getElementById('reminder-toggle').checked=false;
+  document.getElementById('reminder-fields').classList.remove('show');
+  goStep(1);
+}
+function openEdit(id){
+  const t=ST.tasks.find(t=>t.id===id);if(!t)return;
+  editId=id;selCat=t.category;selSub=t.subcategory;selPri=t.priority;
+  document.getElementById('modal-title').textContent='Edit Task';
+  document.getElementById('modal-overlay').style.display='flex';
+  document.getElementById('step-ind').style.display='none';
+  goStep(3);
+  document.getElementById('t-title').value=t.title;
+  document.getElementById('t-notes').value=t.notes||'';
+  document.getElementById('t-due').value=t.due||'';
+  document.getElementById('t-time').value=t.dueTime||'';
+  // Restore reminder
+  if(t.reminder){
+    const remD=new Date(t.reminder);
+    document.getElementById('reminder-toggle').checked=true;
+    document.getElementById('reminder-fields').classList.add('show');
+    document.getElementById('r-date').value=remD.toISOString().split('T')[0];
+    document.getElementById('r-time').value=remD.toTimeString().slice(0,5);
+  }else{
+    document.getElementById('reminder-toggle').checked=false;
+    document.getElementById('reminder-fields').classList.remove('show');
+    document.getElementById('r-date').value='';document.getElementById('r-time').value='';
+  }
+  onTitleInput();updatePriUI();renderS3Badges();
+}
+function closeModal(){document.getElementById('modal-overlay').style.display='none';editId=null;}
+function overlayClick(e){if(e.target.id==='modal-overlay')closeModal();}
+
+function onDueDateChange(){
+  const dv=document.getElementById('t-due').value;
+  const rv=document.getElementById('r-date');
+  if(dv&&!rv.value)rv.value=dv; // auto-fill reminder date
+}
+function toggleReminder(){
+  const on=document.getElementById('reminder-toggle').checked;
+  document.getElementById('reminder-fields').classList.toggle('show',on);
+  if(on){
+    requestNotifPermission();
+    const dv=document.getElementById('t-due').value;
+    if(dv&&!document.getElementById('r-date').value)document.getElementById('r-date').value=dv;
+    if(!document.getElementById('r-time').value)document.getElementById('r-time').value='09:00';
+  }
+}
+
+function goStep(n){
+  curStep=n;
+  ['step1','step2','step3'].forEach((id,i)=>{document.getElementById(id).style.display=(i+1===n)?'block':'none';});
+  const subs={1:'Step 1 of 3 — Choose a category',2:'Step 2 of 3 — Choose a subcategory',3:editId?'Edit task details':'Step 3 of 3 — Fill in the details'};
+  document.getElementById('modal-sub').textContent=subs[n];
+  document.getElementById('modal-submit').textContent=editId?'Save Changes':'Add Task';
+  for(let i=1;i<=3;i++){
+    const el=document.getElementById('si'+i);el.className='step '+(i<n?'done':i===n?'active':'');
+    const num=el.querySelector('.step-num');if(i<n){num.textContent='✓';}else{num.textContent=i;}
+  }
+  if(n===1)renderCatGrid();
+  if(n===2)renderSubcatGrid();
+  if(n===3){renderS3Badges();clearErr();if(!editId)setTimeout(()=>document.getElementById('t-title').focus(),60);}
+}
+
+function renderCatGrid(){
+  document.getElementById('cat-grid').innerHTML=CAT_NAMES.map(cat=>{
+    const cd=CATS[cat],sel=selCat===cat;
+    return`<button type="button" class="cat-card ${sel?'selected':''}" style="color:${cd.color};border-color:${sel?cd.color:'var(--border)'};background:${sel?cd.soft:'none'}" onclick="pickCat('${cat}')">
+      <span class="cat-card-emoji">${cd.emoji}</span><span class="cat-card-name">${cat}</span>
+    </button>`;
+  }).join('');
+}
+function pickCat(cat){selCat=cat;selSub=null;renderCatGrid();setTimeout(()=>goStep(2),100);}
+
+function renderSubcatGrid(){
+  if(!selCat)return;
+  const cd=CATS[selCat];
+  document.getElementById('sel-cat-badge').innerHTML=
+    `<div class="sel-cat-badge" style="background:${cd.soft};color:${cd.color}" onclick="goStep(1)">${cd.emoji} ${selCat} <span class="change-hint">· change</span></div>`;
+  document.getElementById('subcat-grid').innerHTML=cd.subs.map(sub=>{
+    const sel=selSub===sub;
+    return`<button type="button" class="subcat-btn ${sel?'selected':''}" style="border-color:${sel?cd.color:'var(--border)'};background:${sel?cd.soft:'none'};color:${sel?cd.color:''}" onclick="pickSub('${sub.replace(/'/g,"\\'")}')">
+      <span class="subcat-btn-dot" style="background:${cd.color}"></span>${esc(sub)}
+    </button>`;
+  }).join('');
+}
+function pickSub(sub){selSub=sub;renderSubcatGrid();setTimeout(()=>goStep(3),100);}
+
+function renderS3Badges(){
+  if(!selCat)return;
+  const cd=CATS[selCat];
+  document.getElementById('s3-badges').innerHTML=
+    `<span class="chip" style="background:${cd.soft};color:${cd.color};cursor:${editId?'default':'pointer'}" ${editId?'':'onclick="goStep(1)"'}>${cd.emoji} ${selCat}</span>
+     <span class="chip chip-subcat" style="cursor:${editId?'default':'pointer'}" ${editId?'':'onclick="goStep(2)"'}>· ${esc(selSub||(CATS[selCat]?.subs[0]||''))}</span>`;
+}
+
+function saveTask(e){
+  e.preventDefault();
+  const title=document.getElementById('t-title').value.trim();
+  if(!title){document.getElementById('title-err').style.display='block';document.getElementById('t-title').focus();return;}
+  // Build reminder ISO string
+  let reminder=null;
+  if(document.getElementById('reminder-toggle').checked){
+    const rd=document.getElementById('r-date').value;
+    const rt=document.getElementById('r-time').value;
+    if(rd&&rt){
+      const remDate=new Date(rd+'T'+rt);
+      if(remDate>new Date()) reminder=remDate.toISOString();
+    }
+  }
+  const d={
+    title,notes:document.getElementById('t-notes').value,
+    category:selCat||'Work',
+    subcategory:selSub||(CATS[selCat]?.subs[0]||''),
+    due:document.getElementById('t-due').value,
+    dueTime:document.getElementById('t-time').value||null,
+    reminder,priority:selPri
+  };
+  if(editId)updateTask(editId,d);else addTask(d);
+  closeModal();
+}
+
+function setPri(p){selPri=p;updatePriUI();}
+function updatePriUI(){['high','medium','low'].forEach(p=>{const el=document.getElementById('p-'+p);if(el)el.classList.toggle('sel',p===selPri);});}
+function onTitleInput(){document.getElementById('char-cnt').textContent=document.getElementById('t-title').value.length;clearErr();}
+function clearErr(){document.getElementById('title-err').style.display='none';}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════════════════════════
+function toast(msg,icon='ℹ',extraClass=''){
+  const w=document.getElementById('toasts');
+  const el=document.createElement('div');el.className='toast '+extraClass;
+  el.innerHTML=`<span style="font-size:16px">${icon}</span><span>${esc(msg)}</span>`;
+  w.appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),250);},extraClass?3500:2300);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KEYBOARD & MOBILE
+// ═══════════════════════════════════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){closeModal();closeNotifPanel();}
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();openModal();}
+});
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SEED DATA
+// ═══════════════════════════════════════════════════════════════════════════
+function seedData(){
+  const d0=new Date().toISOString().split('T')[0];
+  const d1=new Date(Date.now()+86400000).toISOString().split('T')[0];
+  const d2=new Date(Date.now()+172800000).toISOString().split('T')[0];
+  const dm1=new Date(Date.now()-86400000).toISOString().split('T')[0];
+  const nowPlus30=new Date(Date.now()+30*60000).toISOString();
+  const nowPlus2h=new Date(Date.now()+2*3600000).toISOString();
+  const samples=[
+    {title:'Q2 Product Roadmap Review',notes:'Update milestones, notify stakeholders',category:'Work',subcategory:'Projects',due:d0,dueTime:'17:00',priority:'high',reminder:nowPlus30},
+    {title:'Sprint planning standup',category:'Work',subcategory:'Meetings',due:d0,dueTime:'10:00',priority:'medium',reminder:nowPlus2h},
+    {title:'Reply to client proposal',notes:'Include updated pricing sheet',category:'Work',subcategory:'Client Work',due:d0,dueTime:'14:00',priority:'high'},
+    {title:'Submit deadline report',category:'Work',subcategory:'Deadlines',due:dm1,priority:'high'},
+    {title:'Inbox zero — clear emails',category:'Work',subcategory:'Emails',due:d1,priority:'low'},
+    {title:'Morning 5K run',category:'Health',subcategory:'Exercise',due:d0,dueTime:'07:00',priority:'low'},
+    {title:'Meal prep for the week',category:'Health',subcategory:'Diet',due:d1,priority:'medium'},
+    {title:'10-min guided meditation',category:'Health',subcategory:'Meditation',due:d0,priority:'low'},
+    {title:'Book annual physical checkup',category:'Health',subcategory:'Doctor Appointments',due:d2,priority:'medium'},
+    {title:'Read DDIA — Chapter 5',category:'Learning',subcategory:'Reading',due:d1,priority:'medium'},
+    {title:'Complete FastAPI tutorial',category:'Learning',subcategory:'Coding Practice',due:d2,priority:'high'},
+    {title:'Finish ML course module 4',category:'Learning',subcategory:'Courses',due:d2,priority:'medium'},
+    {title:'Pay electricity & internet bills',category:'Finance',subcategory:'Bills',due:dm1,priority:'high'},
+    {title:'Review monthly budget',category:'Finance',subcategory:'Budget Planning',due:d1,priority:'medium'},
+    {title:'Move 10k to savings account',category:'Finance',subcategory:'Savings',due:d2,priority:'high'},
+    {title:'Grocery shopping',category:'Personal',subcategory:'Shopping',due:d0,priority:'medium'},
+    {title:'Call mom — her birthday',category:'Personal',subcategory:'Family',due:d1,priority:'high'},
+    {title:'Book flights for summer trip',category:'Personal',subcategory:'Travel',due:d2,priority:'medium'},
+  ];
+  samples.forEach(d=>{const t=mkTask(d);if(t)ST.tasks.push(t);});
+  // Pre-complete 3 tasks so user has coins to start
+  [5,7,11].forEach(i=>{
+    if(ST.tasks[i]){
+      ST.tasks[i].completed=true;
+      ST.coins+=COINS_PER_TASK;
+      ST.coinHistory.unshift({taskId:ST.tasks[i].id,title:ST.tasks[i].title,amount:COINS_PER_TASK,ts:new Date(Date.now()-i*600000).toISOString()});
+    }
+  });
+  save();
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════════════════
+load();
+if(ST.tasks.length===0)seedData();
+ST.openCats['Work']=true;
+setView('all');
+document.getElementById('view-sub').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+scheduleAllReminders();
+startCountdownTicker();
+</script>
+</body>
+</html>
