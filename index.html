@@ -365,6 +365,7 @@ label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bot
       <option value="priority">By priority</option>
       <option value="alpha">Alphabetical</option>
     </select>
+    <button class="btn btn-ghost" onclick="resetAllTasks()" title="Clear all tasks and reset progress" style="margin-left:8px">🗑 Reset</button>
   </div>
 
   <div class="task-area">
@@ -608,6 +609,13 @@ function deleteTask(id){
   if(card){card.classList.add('removing');setTimeout(()=>{ST.tasks=ST.tasks.filter(t=>t.id!==id);save();render();},265);}
   else{ST.tasks=ST.tasks.filter(t=>t.id!==id);save();render();}
   toast('Task deleted','🗑');
+}
+
+function resetAllTasks(){
+  if(ST.tasks.length===0){toast('No tasks to reset','ℹ');return;}
+  if(!confirm('Are you sure you want to delete all tasks and reset your progress? This cannot be undone.'))return;
+  ST.tasks=[];ST.coins=0;ST.coinHistory=[];save();render();
+  toast('All tasks and progress reset','🗑');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
